@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 import re
 import sys
@@ -20,8 +20,14 @@ def validate_cve_id(cve_id: str) -> str:
 
 def validate_variant(variant: Any) -> int:
     """Перевірити номер варіанта з shared.student.VARIANT_NUMBER."""
-    if isinstance(variant, bool) or not isinstance(variant, int) or not (1 <= variant <= 15):
-        raise ValueError("Некоректний VARIANT_NUMBER у shared.student (очікується int 1..15).")
+    if (
+        isinstance(variant, bool)
+        or not isinstance(variant, int)
+        or not (1 <= variant <= 15)
+    ):
+        raise ValueError(
+            "Некоректний VARIANT_NUMBER у shared.student (очікується int 1..15)."
+        )
     return variant
 
 
@@ -31,7 +37,9 @@ def load_response(path: str | Path) -> dict[str, Any]:
     try:
         content = file_path.read_text(encoding="utf-8")
     except OSError as exc:
-        print(f"Помилка читання файла {file_path}: {exc.strerror or exc}", file=sys.stderr)
+        print(
+            f"Помилка читання файла {file_path}: {exc.strerror or exc}", file=sys.stderr
+        )
         raise RuntimeError("Failed to read local JSON file") from exc
 
     try:
@@ -53,8 +61,12 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="python -m labs.lab04.main",
         description="Отримання запису CVE з NVD або локального JSON і формування звіту.",
     )
-    parser.add_argument("--cve", required=True, help="Ідентифікатор CVE, наприклад CVE-2099-10001")
-    parser.add_argument("--input", dest="input_path", default=None, help="Шлях до локального JSON-файлу")
+    parser.add_argument(
+        "--cve", required=True, help="Ідентифікатор CVE, наприклад CVE-2099-10001"
+    )
+    parser.add_argument(
+        "--input", dest="input_path", default=None, help="Шлях до локального JSON-файлу"
+    )
     return parser
 
 
@@ -82,12 +94,18 @@ def main(argv: list[str] | None = None) -> int:
             payload = api_client.fetch_response(cve_id)
 
         record = analysis.extract_record(payload, cve_id)
-        report = analysis.build_report(record, cve_id, variant)
     except RuntimeError:
         return 1
     except ValueError as exc:
         print(f"Помилка перевірки або аналізу даних: {exc}", file=sys.stderr)
         return 1
+
+    try:
+        variant = validate_variant(variant)
+        report = analysis.build_report(record, cve_id, variant)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

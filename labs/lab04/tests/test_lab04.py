@@ -55,7 +55,9 @@ def _make_nvd_payload(
     }
 
 
-def test_build_headers_without_and_with_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_headers_without_and_with_api_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Перевірити формування заголовків з NVD_API_KEY і без нього."""
     monkeypatch.delenv("NVD_API_KEY", raising=False)
     assert api_client.build_headers() == {"Accept": "application/json"}
@@ -89,7 +91,10 @@ def test_fetch_response_success_and_options(monkeypatch: pytest.MonkeyPatch) -> 
     assert result == expected_payload
     assert captured["url"] == api_client.NVD_API_URL
     assert captured["kwargs"]["params"] == {"cveId": "CVE-2099-10001"}
-    assert captured["kwargs"]["headers"] == {"Accept": "application/json", "apiKey": "key-123"}
+    assert captured["kwargs"]["headers"] == {
+        "Accept": "application/json",
+        "apiKey": "key-123",
+    }
     assert captured["kwargs"]["allow_redirects"] is False
     assert captured["kwargs"]["timeout"] == api_client.DEFAULT_TIMEOUT
 
@@ -101,8 +106,11 @@ def test_fetch_response_success_and_options(monkeypatch: pytest.MonkeyPatch) -> 
         requests.exceptions.RequestException("network down"),
     ],
 )
-def test_fetch_response_request_errors(monkeypatch: pytest.MonkeyPatch, side_effect: Exception) -> None:
+def test_fetch_response_request_errors(
+    monkeypatch: pytest.MonkeyPatch, side_effect: Exception
+) -> None:
     """Перевірити обробку таймауту та мережевих помилок клієнта NVD."""
+
     def _failing_get(*args: Any, **kwargs: Any) -> Any:
         raise side_effect
 
@@ -136,34 +144,51 @@ def test_variant_15_review_and_other_decisions() -> None:
 
     low_complexity_payload = _make_nvd_payload(base_score=9.8, attack_complexity="LOW")
     rec_low_ac = analysis.extract_record(low_complexity_payload, "CVE-2099-10001")
-    assert analysis.build_report(rec_low_ac, "CVE-2099-10001", 15)["decision"] == "other"
+    assert (
+        analysis.build_report(rec_low_ac, "CVE-2099-10001", 15)["decision"] == "other"
+    )
 
     low_score_payload = _make_nvd_payload(base_score=7.9, attack_complexity="HIGH")
     rec_low_score = analysis.extract_record(low_score_payload, "CVE-2099-10001")
-    assert analysis.build_report(rec_low_score, "CVE-2099-10001", 15)["decision"] == "other"
+    assert (
+        analysis.build_report(rec_low_score, "CVE-2099-10001", 15)["decision"]
+        == "other"
+    )
 
 
 def test_build_report_status_precedence_and_insufficient_data() -> None:
     """Перевірити пріоритет станів: not_found -> rejected -> insufficient_data."""
     assert analysis.build_report(None, "CVE-2099-10001", 15)["decision"] == "not_found"
 
-    rejected_payload = _make_nvd_payload(vuln_status="Rejected", base_score=9.8, attack_complexity="HIGH")
+    rejected_payload = _make_nvd_payload(
+        vuln_status="Rejected", base_score=9.8, attack_complexity="HIGH"
+    )
     rejected_rec = analysis.extract_record(rejected_payload, "CVE-2099-10001")
     rejected_report = analysis.build_report(rejected_rec, "CVE-2099-10001", 15)
     assert rejected_report["decision"] == "rejected"
     assert rejected_report["score"] is None
     assert rejected_report["observed"] is None
 
-    no_status_payload = _make_nvd_payload(vuln_status=None, base_score=9.8, attack_complexity="HIGH")
+    no_status_payload = _make_nvd_payload(
+        vuln_status=None, base_score=9.8, attack_complexity="HIGH"
+    )
     no_status_rec = analysis.extract_record(no_status_payload, "CVE-2099-10001")
-    assert analysis.build_report(no_status_rec, "CVE-2099-10001", 15)["decision"] == "insufficient_data"
+    assert (
+        analysis.build_report(no_status_rec, "CVE-2099-10001", 15)["decision"]
+        == "insufficient_data"
+    )
 
     no_v31_payload = _make_nvd_payload(vuln_status="Analyzed", include_metrics=False)
     no_v31_rec = analysis.extract_record(no_v31_payload, "CVE-2099-10001")
-    assert analysis.build_report(no_v31_rec, "CVE-2099-10001", 15)["decision"] == "insufficient_data"
+    assert (
+        analysis.build_report(no_v31_rec, "CVE-2099-10001", 15)["decision"]
+        == "insufficient_data"
+    )
 
 
-@pytest.mark.parametrize("bad_score", [True, False, float("nan"), float("inf"), -0.1, 10.1, "9.8"])
+@pytest.mark.parametrize(
+    "bad_score", [True, False, float("nan"), float("inf"), -0.1, 10.1, "9.8"]
+)
 def test_extract_record_rejects_invalid_base_score(bad_score: Any) -> None:
     """Перевірити, що bool, NaN, inf, числа поза [0, 10] та рядки викликають ValueError."""
     payload = _make_nvd_payload(base_score=bad_score)
@@ -171,7 +196,9 @@ def test_extract_record_rejects_invalid_base_score(bad_score: Any) -> None:
         analysis.extract_record(payload, "CVE-2099-10001")
 
 
-def test_cli_exit_codes_0_1_2(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+def test_cli_exit_codes_0_1_2(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     """Перевірити коди завершення CLI: 0 (успіх), 1 (помилка даних/файлу), 2 (некоректний аргумент/варіант)."""
     assert student.VARIANT_NUMBER == 15
 

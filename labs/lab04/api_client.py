@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 from typing import Any
 
@@ -39,6 +39,13 @@ def fetch_response(cve_id: str) -> dict[str, Any]:
     except requests.exceptions.Timeout as exc:
         _emit_error("перевищено час очікування відповіді від NVD API.")
         raise RuntimeError("NVD API timeout") from exc
+    except requests.exceptions.HTTPError as exc:
+        status_code = exc.response.status_code if exc.response is not None else None
+        if status_code is not None:
+            _emit_error(f"HTTP-помилка запиту до NVD API (статус {status_code}).")
+        else:
+            _emit_error("HTTP-помилка запиту до NVD API.")
+        raise RuntimeError("NVD API HTTP error") from exc
     except requests.exceptions.RequestException as exc:
         _emit_error("не вдалося виконати мережевий запит до NVD API.")
         raise RuntimeError("NVD API request failed") from exc

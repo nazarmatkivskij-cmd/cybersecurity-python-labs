@@ -1,4 +1,4 @@
-﻿import math
+import math
 from typing import Any
 
 ALLOWED_ATTACK_VECTORS = {"NETWORK", "ADJACENT_NETWORK", "LOCAL", "PHYSICAL"}
@@ -196,10 +196,14 @@ def extract_record(payload: dict[str, Any], cve_id: str) -> dict[str, Any] | Non
     if "vectorString" not in cvss_data:
         vector: str | None = None
     else:
-        vector = _validate_non_empty_str(cvss_data["vectorString"], "cvssData.vectorString")
+        vector = _validate_non_empty_str(
+            cvss_data["vectorString"], "cvssData.vectorString"
+        )
 
     if "baseScore" not in cvss_data or not _is_valid_score(cvss_data["baseScore"]):
-        raise ValueError("Поле baseScore має бути скінченним числом від 0 до 10 (не bool).")
+        raise ValueError(
+            "Поле baseScore має бути скінченним числом від 0 до 10 (не bool)."
+        )
     score = float(cvss_data["baseScore"])
 
     return {
@@ -214,9 +218,15 @@ def extract_record(payload: dict[str, Any], cve_id: str) -> dict[str, Any] | Non
     }
 
 
-def build_report(record: dict[str, Any] | None, cve_id: str, variant: int) -> dict[str, Any]:
+def build_report(
+    record: dict[str, Any] | None, cve_id: str, variant: int
+) -> dict[str, Any]:
     """Побудувати звіт за внутрішнім записом та правилом заданого варіанта."""
-    if isinstance(variant, bool) or not isinstance(variant, int) or variant not in VARIANT_RULES:
+    if (
+        isinstance(variant, bool)
+        or not isinstance(variant, int)
+        or variant not in VARIANT_RULES
+    ):
         raise ValueError("Некоректний номер варіанта.")
     if not isinstance(cve_id, str) or not cve_id.strip():
         raise ValueError("Ідентифікатор CVE має бути непорожнім рядком.")
@@ -323,7 +333,9 @@ def build_report(record: dict[str, Any] | None, cve_id: str, variant: int) -> di
         raise ValueError("Некоректне значення score у записі.")
     numeric_score = float(score)
 
-    decision = "review" if (numeric_score >= threshold and observed == expected) else "other"
+    decision = (
+        "review" if (numeric_score >= threshold and observed == expected) else "other"
+    )
 
     return {
         "cve_id": cve_id,
