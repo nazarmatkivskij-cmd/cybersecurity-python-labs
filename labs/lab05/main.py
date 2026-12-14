@@ -30,6 +30,7 @@ VARIANT_THRESHOLDS: dict[int, float] = {
     15: 500.0,
 }
 
+# Пайплайн читає обидві сторінки у фіксованому порядку
 INPUT_FILES = ("page_1.html", "page_2.html")
 
 
@@ -58,6 +59,7 @@ def _read_html_file(file_path: Path) -> str:
 
 
 def _prepare_output_dir(output_dir: Path) -> None:
+    # Не перезаписуємо непорожню папку, щоб випадково не затерти старий запуск
     if output_dir.exists():
         if not output_dir.is_dir():
             raise CliError("Output path is not a directory", output_dir)
@@ -77,6 +79,7 @@ def _write_outputs(output_dir: Path, result: dict[str, Any]) -> None:
     summary_json_path = output_dir / "summary.json"
 
     try:
+        # allow_nan=False гарантує, що в JSON не проскочать NaN/Infinity
         serialized_json = json.dumps(
             result["summary"],
             ensure_ascii=False,
@@ -118,6 +121,7 @@ def run_pipeline(
 
     raw_df = pd.DataFrame(all_records, columns=RAW_COLUMNS)
 
+    # Рахуємо все до створення/запису вихідних файлів, щоб при помилці не лишалось сміття
     try:
         analysis_result = analyze_dataset(
             raw_df=raw_df,
@@ -143,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
+    # Для CLI повертаємо читабельне повідомлення в stderr і код 1 замість сирого traceback
     try:
         run_pipeline(input_dir=args.input_dir, output_dir=args.output_dir)
     except CliError as exc:

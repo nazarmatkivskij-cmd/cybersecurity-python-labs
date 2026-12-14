@@ -9,6 +9,7 @@ import pandas as pd
 from scipy import stats
 
 ALLOWED_GROUPS = {"group-1", "group-2", "group-3", "group-4"}
+# Порожній рядок і типові текстові заглушки вважаємо пропуском y, а не помилкою
 MISSING_Y_TOKENS = {"", "na", "n/a", "null", "none"}
 RAW_COLUMNS = [
     "source_file",
@@ -36,6 +37,7 @@ class AnalysisError(ValueError):
 
 
 def _is_valid_date_yyyy_mm_dd(value: str) -> bool:
+    # Строга перевірка формату YYYY-MM-DD і реальності дати (напр. 2026-02-30 відсіється)
     if len(value) != 10 or value[4] != "-" or value[7] != "-":
         return False
     try:
@@ -96,6 +98,7 @@ def clean_records(
             "y": y_raw,
         }
 
+        # Порядок перевірок визначає першу причину відхилення в reason
         if not record_id:
             rejected_rows.append({**raw_entry, "reason": "missing_record_id"})
             continue
@@ -146,6 +149,7 @@ def clean_records(
     else:
         valid_df = pd.DataFrame(valid_rows)
         before_dedup = len(valid_df)
+        # Залишаємо першу появу record_id, повторні пізніші записи прибираємо
         clean_df = valid_df.drop_duplicates(
             subset=["record_id"], keep="first"
         ).reset_index(drop=True)
@@ -155,6 +159,7 @@ def clean_records(
         clean_count = len(clean_df)
         missing_y_count = int(clean_df["y"].isna().sum())
 
+    # Перевіряємо, що жоден рядок не загубився між етапами
     if raw_count != rejected_count + duplicate_count + clean_count:
         raise AnalysisError(
             f"Count mismatch: {raw_count} != {rejected_count} + {duplicate_count} + {clean_count}"
@@ -194,6 +199,7 @@ def build_group_summary(clean_df: pd.DataFrame, threshold: float) -> pd.DataFram
                 raise AnalysisError(f"Non-finite group summary for {group_name}")
             mean_y = mean_val
             median_y = median_val
+            # Поріг входить у вибірку (>= threshold)
             above_count = int(np.sum(known_arr >= threshold))
 
         summary_rows.append(
@@ -223,6 +229,7 @@ def compute_numpy_summary(clean_df: pd.DataFrame) -> dict[str, float | None]:
         raise AnalysisError("Non-finite y values")
 
     mean_y = float(np.mean(values))
+    # ddof=0 за вимогою методички (незміщений дільник N)
     std_y = float(np.std(values, ddof=0))
     if not (math.isfinite(mean_y) and math.isfinite(std_y)):
         raise AnalysisError("Non-finite numpy summary")
@@ -234,6 +241,7 @@ def _pearson_for_frame(df: pd.DataFrame) -> dict[str, Any]:
     if df.empty:
         return {"pairs": 0, "r": None, "status": "insufficient_data"}
 
+    # Беремо лише рядки, де відомі обидва показники
     pairs_df = df[["x", "y"]].dropna()
     pairs_count = len(pairs_df)
     if pairs_count < 3:
@@ -242,6 +250,7 @@ def _pearson_for_frame(df: pd.DataFrame) -> dict[str, Any]:
     x_arr = pairs_df["x"].to_numpy(dtype=float)
     y_arr = pairs_df["y"].to_numpy(dtype=float)
 
+    # При константному x або y кореляція Пірсона не визначена (напр. group-4)
     if np.std(x_arr, ddof=0) == 0.0 or np.std(y_arr, ddof=0) == 0.0:
         return {"pairs": pairs_count, "r": None, "status": "constant_input"}
 

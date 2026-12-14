@@ -11,6 +11,7 @@ from labs.lab05.parsing import parse_page
 
 
 def test_parse_page_container_and_outside_elements() -> None:
+    # Перевіряємо, що aside ігнорується, а картка з main#measurements береться
     html = """
     <html>
       <body>
@@ -40,6 +41,7 @@ def test_parse_page_container_and_outside_elements() -> None:
 
 
 def test_cleaning_comma_missing_y_and_invalid_y() -> None:
+    # R-1 має кому, R-2 порожній y (лишається), R-3 нечисловий y (відхиляється)
     raw_df = pd.DataFrame(
         [
             {
@@ -84,6 +86,7 @@ def test_cleaning_comma_missing_y_and_invalid_y() -> None:
 
 
 def test_duplicate_record_id_keeps_first() -> None:
+    # При однаковому record_id має лишитись запис із page_1.html
     raw_df = pd.DataFrame(
         [
             {
@@ -116,6 +119,7 @@ def test_duplicate_record_id_keeps_first() -> None:
 
 
 def test_sample_case_from_spec() -> None:
+    # Контрольний приклад з методички: пропуск у y не рахується за 0, пар лише 2
     raw_df = pd.DataFrame(
         [
             {
@@ -174,6 +178,7 @@ def test_sample_case_from_spec() -> None:
 
 
 def test_negative_correlation() -> None:
+    # Зростання x при спаданні y дає кореляцію близько -1
     raw_df = pd.DataFrame(
         [
             {
@@ -214,6 +219,7 @@ def test_negative_correlation() -> None:
 
 
 def test_variant_15_full_run(tmp_path: Path) -> None:
+    # Повний прогін CLI у тимчасовій папці, щоб не засмічувати репозиторій
     input_dir = Path("labs/lab05/data/variant_15")
     output_dir = tmp_path / "run_01"
 
